@@ -1,0 +1,19 @@
+# gitleaks: the default rules, plus the tunnel's own key shape. Only these three exact values are allowed through:
+# public test keys (RFC 7748's test key, and two made-up keys the tests and golden tables use), never real keys.
+# No path is skipped.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "wireguard-private-key"
+description = "A tunnel private key (base64 of 32 bytes) next to the word private"
+regex = '''(?i)private[_ -]?key["'=: ]+[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]='''
+keywords = ["private"]
+
+[allowlist]
+description = "Public test keys"
+regexes = [
+  '''dwdtCnMYpX08FsFyUbJmRd9ML4frwJkqsXf7pR25LCo=''',
+  '''xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=''',
+  '''Hm9jKk8z0Wb7Qe2Vn4Xr6Ts1Ld3Fg5Ja7Pc9Uy2Bw0A=''',
+]

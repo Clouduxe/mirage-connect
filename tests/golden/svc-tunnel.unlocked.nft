@@ -1,0 +1,51 @@
+table inet mirage {}
+delete table inet mirage
+table inet mirage {
+	# Only players' game traffic comes in through the tunnel: TCP and UDP from public addresses, to
+	# this server's tunnel address, new flows only to the game ports.
+	chain tunnel_in {
+		type filter hook prerouting priority mangle - 10; policy accept;
+		iifname != "mirage0" return
+		meta nfproto != ipv4 counter drop comment "mirage tunnel guard"
+		ip daddr != 100.127.0.1 counter drop comment "mirage tunnel guard"
+		ip saddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.168.0.0/16, 198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/3 } counter drop comment "mirage tunnel guard"
+		ct state established,related return
+		ct state new udp dport { 27015-27020, 28015 } return
+		ct state new tcp dport { 7777, 28015 } return
+		counter drop comment "mirage tunnel guard"
+	}
+	# Flows that came in through the tunnel are marked; every packet of theirs (replies from this server,
+	# or from a container behind it) takes the tunnel's routing table, so replies leave through Mirage.
+	# So does a new flow a container behind this server starts FROM a game port (its server-list
+	# announcement), so the list sees the protected address.
+	chain pre_mark {
+		type filter hook prerouting priority mangle; policy accept;
+		iifname "mirage0" ct state new ct mark set 0x4d1
+		iifname != "mirage0" ct state new fib daddr type != local udp sport { 27015-27020, 28015 } udp dport { 27010-27015, 27900 } ct mark set 0x4d1
+		iifname != "mirage0" ct mark 0x4d1 meta mark set ct mark
+	}
+
+	# The game answers on this server's own address, so a game bound to 0.0.0.0 replies from the address
+	# conntrack expects, and the reply is rewritten back to the tunnel address. Runs after Docker's own
+	# port publishing (priority dstnat), which then takes the packet first and keeps the player's address.
+	chain pre_nat {
+		type nat hook prerouting priority dstnat + 10; policy accept;
+		iifname "mirage0" ip daddr 100.127.0.1 dnat ip to 198.51.100.20
+	}
+	# This server's own game, answering players through the tunnel; and its announcements to server
+	# lists, new flows FROM a game port, which go through the tunnel too (Mirage allows only those, capped).
+	chain out_route {
+		type route hook output priority mangle; policy accept;
+		ct state new fib daddr type != local udp sport { 27015-27020, 28015 } udp dport { 27010-27015, 27900 } ct mark set 0x4d1
+		ct mark 0x4d1 meta mark set ct mark
+	}
+	# An announcement leaves with the tunnel's own address, the only source Mirage accepts.
+	chain post_nat {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "mirage0" ip saddr != 100.127.0.1 snat ip to 100.127.0.1
+	}
+	chain post_mss {
+		type filter hook postrouting priority mangle; policy accept;
+		oifname "mirage0" tcp flags syn tcp option maxseg size > 1380 tcp option maxseg size set 1380
+	}
+}

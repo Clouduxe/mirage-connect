@@ -1,0 +1,18 @@
+Mirage Connect
+Copyright 2026 Clouduxe
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or loads the following third-party software:
+
+- boringtun (https://github.com/cloudflare/boringtun), BSD-3-Clause: the WireGuard(R) protocol in user space.
+  WireGuard is a registered trademark of Jason A. Donenfeld.
+- On Linux, the kernel's own WireGuard module when the kernel has it (configured over netlink; no code included).
+- On Windows, Wintun (https://www.wintun.net), loaded at run time from wintun.dll, which ships beside the
+  binary under its own licence (the prebuilt, signed wintun.dll may be redistributed unmodified).
+- On Windows, WinDivert 2.x (https://reqrypt.org/windivert.html) by basil, loaded at run time from
+  WinDivert.dll and WinDivert64.sys, which ship beside the binary unmodified, under the GNU Lesser General
+  Public License version 3 (dual licensed LGPL-3.0 / GPL-2.0). Its source is available from its home page; you
+  may replace WinDivert.dll with your own build of it.
+- The Rust crates listed in Cargo.lock, each under its own licence (MIT, Apache-2.0, BSD, ISC, Unicode-3.0,
+  CDLA-Permissive-2.0); `cargo deny check licenses` lists them.

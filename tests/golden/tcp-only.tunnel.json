@@ -1,0 +1,23 @@
+{
+  "service": "svc-tcp",
+  "address": "11.22.33.246",
+  "endpoint": "11.22.33.246:51821",
+  "hostKey": "Hm9jKk8z0Wb7Qe2Vn4Xr6Ts1Ld3Fg5Ja7Pc9Uy2Bw0A=",
+  "peerKey": "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=",
+  "subnet": "100.127.0.2/31",
+  "mtu": 1420,
+  "keyGen": 1,
+  "ports": [
+    {
+      "protocol": "tcp",
+      "portStart": 25565,
+      "portEnd": 25565
+    },
+    {
+      "protocol": "tcp",
+      "portStart": 7777,
+      "portEnd": 7779
+    }
+  ],
+  "announcePorts": []
+}

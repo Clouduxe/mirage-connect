@@ -1,0 +1,52 @@
+[package]
+name = "mirage-connect"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+description = "Connects a game server to Clouduxe Mirage so players reach it with their own IP address (True IP)"
+repository = "https://github.com/clouduxe/mirage-connect"
+readme = "README.md"
+publish = false
+
+[features]
+# Lab builds only: lets the client talk plain HTTP to the lab's mock backend. Never enabled for a release.
+lab = []
+
+[dependencies]
+base64 = "0.22"
+boringtun = { version = "0.7.1", default-features = false }
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std"] }
+getrandom = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+# TLS through ring (already in the tree through the tunnel code), never aws-lc: no C toolchain beyond ring's own.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+libloading = "0.8"
+wintun = "0.5"
+windows-service = "0.8"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_NetworkManagement_WindowsFilteringPlatform",
+    "Win32_Networking_WinSock",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Rpc",
+    "Win32_System_Threading",
+] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

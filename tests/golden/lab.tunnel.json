@@ -1,0 +1,42 @@
+{
+  "service": "svc-lab",
+  "address": "11.22.33.245",
+  "endpoint": "11.22.33.245:51820",
+  "hostKey": "Hm9jKk8z0Wb7Qe2Vn4Xr6Ts1Ld3Fg5Ja7Pc9Uy2Bw0A=",
+  "peerKey": "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=",
+  "subnet": "100.127.0.0/31",
+  "mtu": 1420,
+  "keyGen": 1,
+  "ports": [
+    {
+      "protocol": "tcp+udp",
+      "portStart": 28015,
+      "portEnd": 28015
+    },
+    {
+      "protocol": "udp",
+      "portStart": 27015,
+      "portEnd": 27016
+    },
+    {
+      "protocol": "tcp",
+      "portStart": 7777,
+      "portEnd": 7777
+    },
+    {
+      "protocol": "tcp+udp",
+      "portStart": 2302,
+      "portEnd": 2302
+    }
+  ],
+  "announcePorts": [
+    {
+      "portStart": 27900,
+      "portEnd": 27900
+    },
+    {
+      "portStart": 31000,
+      "portEnd": 31299
+    }
+  ]
+}

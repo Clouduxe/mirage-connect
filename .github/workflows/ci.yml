@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+# Every action and image is pinned by commit or digest (the tag is in the comment beside it).
+jobs:
+  linux:
+    name: Linux (fmt, clippy, tests, release build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      # The release binary is static (musl), so it runs on every supported distribution, old glibc included.
+      - name: Release build (x86_64, static)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q musl-tools
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --locked --release --target x86_64-unknown-linux-musl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mirage-connect-x86_64-unknown-linux-musl
+          path: target/x86_64-unknown-linux-musl/release/mirage-connect
+          if-no-files-found: error
+
+  windows:
+    name: Windows (clippy, tests, release build)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain; if ($LASTEXITCODE -ne 0) { rustup toolchain install }
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      # The tests are pure: no adapter, no capture driver, no firewall filter is touched.
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mirage-connect-x86_64-pc-windows-msvc
+          path: target/release/mirage-connect.exe
+          if-no-files-found: error
+
+  # A release tag must carry the real release key: a build with the placeholder could never update itself.
+  release-key:
+    name: Release key pinned (tags only)
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: No placeholder key
+        run: |
+          if grep -q 'RELEASE_PUBLIC_KEY: &str = "PLACEHOLDER' src/update.rs; then
+            echo "src/update.rs still pins the placeholder release key (docs/release-key.md)"; exit 1
+          fi
+
+  deny:
+    name: cargo-deny (licences, advisories, bans, sources)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check licenses advisories bans sources
+
+  secrets:
+    name: gitleaks (whole history)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          # zricethezav/gitleaks:v8.21.2
+          docker run --rm -v "$PWD:/repo" \
+            zricethezav/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46 \
+            git /repo --config /repo/.gitleaks.toml --redact --verbose --exit-code 1

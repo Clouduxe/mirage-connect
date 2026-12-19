@@ -1,0 +1,40 @@
+# cargo-deny: licences, advisories, duplicate and banned crates, and where crates may come from.
+[graph]
+targets = ["x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl", "x86_64-pc-windows-msvc"]
+all-features = false
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+    # curve25519-dalek AVX-512 backend: 4.1.x selects it only on nightly; releases are built on stable (see
+    # rust-toolchain.toml) with no curve25519_dalek_backend cfg and no target-cpu=native. The tunnel's x25519 is
+    # unaffected by the advisory's own account, and at worst an ed25519 release signature would be refused.
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend never built: stable toolchain, no backend cfg" },
+]
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# The TLS stack is ring's; aws-lc (a large C library) must never come back in through a feature.
+deny = [{ name = "aws-lc-sys" }, { name = "aws-lc-rs" }, { name = "openssl-sys" }]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
