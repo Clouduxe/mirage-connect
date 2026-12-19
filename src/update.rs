@@ -20,9 +20,8 @@ use ed25519_dalek::{Signature, VerifyingKey};
 use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 
-/// The release public key (base64 of 32 bytes). PLACEHOLDER: the owner generates the real key offline and puts its
-/// public half here before the first release (docs/release-key.md). Until then every update is refused.
-pub const RELEASE_PUBLIC_KEY: &str = "PLACEHOLDER-REPLACE-WITH-THE-RELEASE-PUBLIC-KEY";
+/// The release public key (base64 of 32 bytes), the public half of the Clouduxe release key (docs/release-key.md).
+pub const RELEASE_PUBLIC_KEY: &str = "EPeTJ30MthI8ipgoF+0jMxGRleJtS7RXBUr9NZZCe6g=";
 pub const CHANNEL_BASE: &str = "https://downloads.clouduxe.com/mirage-connect/";
 pub const SIGNING_CONTEXT: &[u8] = b"mirage-connect release v1\n";
 const MAX_CHANNEL: u64 = 16 * 1024;
